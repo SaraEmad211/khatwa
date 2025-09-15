@@ -8,8 +8,6 @@ import 'package:session3/screens/Dashboard.dart';
 import 'package:session3/screens/Profile.dart';
 
 import 'package:session3/screens/habit_tracker/Habit_tracker.dart';
-import 'package:session3/screens/auth/Login.dart';
-import 'package:session3/screens/auth/SignUp.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:session3/screens/notes/Folders_notes.dart';
@@ -20,6 +18,8 @@ import 'package:session3/screens/to_do_list/to_do_list.dart';
 import 'package:session3/screens/Home.dart'; 
 import 'package:alarm/alarm.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:session3/views/Login_view.dart';
+import 'package:session3/views/signup_view.dart';
 
 
 Future<void> main() async {
@@ -74,8 +74,8 @@ class MyApp extends StatelessWidget {
       ),
       home: const SplashScreen(),
       routes: {
-        "SignUp": (context) => SignUp(),
-        "Login": (context) => Login(),
+        "SignUp": (context) => SignUpView(),
+        "Login": (context) => LoginView(),
         "Home": (context) => Home(),
         "notesFolders": (context) => Folders_notes(),
         "habit_tracker": (context) => habit_tracker(),
@@ -113,7 +113,7 @@ class _SplashScreenState extends State<SplashScreen> {
       context,
       MaterialPageRoute(
         builder: (_) =>
-            loggedIn ? MainNavigationScreen() : Login(),
+            loggedIn ? MainNavigationScreen() : LoginView(),
       ),
     );
   }

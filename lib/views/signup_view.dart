@@ -1,39 +1,34 @@
 // ignore_for_file: file_names, use_build_context_synchronously, avoid_print
 
 import 'package:awesome_dialog/awesome_dialog.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:session3/models/DialogResult.dart';
 import 'package:session3/package/showCustomDialog.dart';
-import 'package:google_sign_in/google_sign_in.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:session3/repository/firebase/repo_firebaseAuth.dart';
+import 'package:session3/view%20models/signup_view_model.dart';
 
-class SignUp extends StatefulWidget {
-  const SignUp({super.key});
+class SignUpView extends StatefulWidget {
+  const SignUpView({super.key});
 
   @override
-  State<SignUp> createState() => _SignUpState();
+  State<SignUpView> createState() => _SignUpViewState();
 }
 
-class _SignUpState extends State<SignUp> {
+class _SignUpViewState extends State<SignUpView> {
   final TextEditingController email=TextEditingController();
   final TextEditingController password=TextEditingController();
     final TextEditingController username=TextEditingController();
-    bool weak_pass=false;
-bool isPasswordStrong(String password) {
-  final passwordRegex = RegExp(
-    r'^(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#\$%^&*])[A-Za-z0-9!@#\$%^&*]{8,}$'
-  );
-  return passwordRegex.hasMatch(password);
-}
+     final SignupViewModel _SignupViewModel =SignupViewModel(Authfirebase_repo());
+
 @override
 void initState() {
   super.initState();
   password.addListener(() {
-    final isStrong = isPasswordStrong(password.text);
-    if (weak_pass != !isStrong) {
+    final isStrong = _SignupViewModel.isPasswordStrong(password.text);
+    if (_SignupViewModel.weak_pass != !isStrong) {
       setState(() {
-        weak_pass = !isStrong;
+        _SignupViewModel.weak_pass = !isStrong;
       });
     }
   });
@@ -60,19 +55,17 @@ void dispose() {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // SizedBox(height: screenHeight * 0.05),
                    Center(
                   child: Text(
-                    "Khatwa | خطوة",
+                    _SignupViewModel.appName,
                     style: TextStyle(fontSize: 40.sp, fontWeight: FontWeight.bold, color:Colors.deepPurple
 ),
                   ),
                 ),
                 Center(
-                                   child: Logo(screenWidth),
+                                   child: Logo(screenWidth,_SignupViewModel),
 
                 ),
-                // SizedBox(height: screenHeight * 0.025),
                 Center(
                   child: Text(
                     "Sign Up",
@@ -81,27 +74,23 @@ void dispose() {
                   ),
                 ),
                 SizedBox(height: screenHeight * 0.05),
-               // Text("User Name", style: TextStyle(fontWeight: FontWeight.bold)),
                 SizedBox(
                   width: screenWidth * 0.9,
                   child: TextFormField_username(username: username),
                 ),
-              //  SizedBox(height: screenHeight * 0.03),
                  SizedBox(height: screenHeight * 0.005),
 
-              //  Text("Email", style: TextStyle(fontWeight: FontWeight.bold)),
                 SizedBox(
                   width: screenWidth * 0.9,
                   child:text_form_field_email(email: email)
                 ),
-                       //         Text("Password", style: TextStyle(fontWeight: FontWeight.bold)),
                  SizedBox(height: screenHeight * 0.005),
 
                   SizedBox(
                   width: screenWidth * 0.9,
                   child: text_form_field_pass(password: password)
                 ),
-               if (weak_pass)
+               if (_SignupViewModel.weak_pass)
   Padding(
     padding: const EdgeInsets.only(top: 8.0),
     child: Text(
@@ -117,63 +106,51 @@ void dispose() {
 
                 MaterialButton(
                   onPressed: () async{
-
-                   
-try {
-   if (email.text.isEmpty || password.text.isEmpty || username.text.isEmpty) {
-  showCustomDialog(
-  context: context,
-  type: DialogType.warning,
-  title: "Missing Fields",
-  desc: "Please fill in all the fields.",
+final result = await _SignupViewModel.createaccount(
+  email.text,
+  password.text,
+  username.text,
 );
-
-  return;
-}
-if (!isPasswordStrong(password.text)) {
- 
-  return;
-}
-
-final credential = await FirebaseAuth.instance.createUserWithEmailAndPassword(
-  email: email.text,
-  password: password.text,
-);
-await credential.user?.sendEmailVerification();
-  await FirebaseFirestore.instance
-        .collection("users")
-        .doc(credential.user!.uid)
-        .set({
-      "username": username.text,
-      "email": email.text,
-      "uid": credential.user!.uid,
-    });
-
-Navigator.of(context).pushReplacementNamed("Login");
-} on FirebaseAuthException catch (e) {
-  if (e.code == 'weak-password') {
-      showCustomDialog(
-  context: context,
-  type: DialogType.error,
-  title: 'Weak Password',
-  desc: 'The password provided is too weak.',
-);
-
-  } else if (e.code == 'email-already-in-use') {
-    print('The account already exists for that email.');
-    showCustomDialog(
-  context: context,
-  type: DialogType.error,
-  title: 'Email Already Exists',
-  desc: 'An account already exists for that email. If you forgot your password, click "Forget Password".',
-);
-
+DialogType type= DialogType.warning ;
+  switch (result.status) {
+    case Status.success:
+      type = DialogType.success;
+      break;
+    case Status.empty:
+      type = DialogType.warning;
+      break;
+    case Status.error:
+      type = DialogType.error;
+      break;
   }
+if (result != null) {
  
+  if (type == DialogType.success) {
+     showCustomDialog(
+      context: context,
+      type: type,
+      title: result.title,
+      desc: result.message,
+      onOkPressed: (){
+            Navigator.of(context).pushReplacementNamed("Login");
 
-} catch (e) {
-  print(e);
+      }
+      
+    );
+  } 
+  else{
+     showCustomDialog(
+      context: context,
+      type: type,
+      title: result.title,
+      desc: result.message,
+      
+      
+    );
+  }
+  
 }
+
 
                   },
                   child: Container(
@@ -196,7 +173,7 @@ Navigator.of(context).pushReplacementNamed("Login");
                   ),
                 ),
                     Center(child: Text("- OR -")),
-               sign_with_google(context, screenWidth, screenHeight),
+               sign_with_google(context, screenWidth, screenHeight,_SignupViewModel),
            
                  Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -255,7 +232,7 @@ class TextFormField_username extends StatelessWidget {
 }
 
 
-Container Logo(double screenWidth) {
+Container Logo(double screenWidth, SignupViewModel _SignupViewModel) {
   return Container(
     width: screenWidth * 0.55,
     height: screenWidth * 0.5,
@@ -264,7 +241,7 @@ Container Logo(double screenWidth) {
       borderRadius: BorderRadius.circular(100),
     ),
     child: Image.asset(
-      "assets/logo_khatwa.png",
+      _SignupViewModel.appLogoPath,
       fit: BoxFit.cover, 
     ),
   );
@@ -329,16 +306,12 @@ class text_form_field_email extends StatelessWidget {
   }
 }
 
-  MaterialButton sign_with_google(BuildContext context, double screenWidth, double screenHeight) {
+  MaterialButton sign_with_google(BuildContext context, double screenWidth, double screenHeight,SignupViewModel _SignupViewModel) {
     return MaterialButton(
               onPressed: () async {
-  try {
+  bool res=await _SignupViewModel.Signin_WithGoogle();
+  if(res) Navigator.of(context).pushReplacementNamed("MainNavigationScreen");
 
-    var userCredential = await signInWithGoogle();
-    if(userCredential!=null)Navigator.of(context).pushReplacementNamed("MainNavigationScreen");
-  } catch (e) {
-    print("Error signing in with Google: $e");
-  }
 },
 
                 child: Container(
@@ -375,30 +348,4 @@ class text_form_field_email extends StatelessWidget {
                 ),
               );
   }
-Future<UserCredential?> signInWithGoogle() async {
-  final GoogleSignInAccount? googleUser = await GoogleSignIn().signIn();
 
-  if (googleUser == null) {
-    print('User canceled Google Sign-In');
-    return null;
-  }
-
-  final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
-
-  final credential = GoogleAuthProvider.credential(
-    accessToken: googleAuth.accessToken,
-    idToken: googleAuth.idToken,
-  );
-  final userCredential = await FirebaseAuth.instance.signInWithCredential(credential);
-
-  if (userCredential.additionalUserInfo!.isNewUser) {
-    final user = userCredential.user;
-
-    await FirebaseFirestore.instance.collection("users").doc(user!.uid).set({
-      "name": user.displayName,
-      "email": user.email,
-      "photo": user.photoURL,
-    });
-  }
-  return userCredential;
-}

@@ -22,6 +22,7 @@ void showCustomDialog({
   required String title,
   required String desc,
   required DialogType type,
+   VoidCallback? onOkPressed,
 }) {
   AwesomeDialog(
     context: context,
@@ -34,6 +35,6 @@ void showCustomDialog({
     title: title,
     desc: desc,
     btnOkColor: Colors.deepPurple,
-    btnOkOnPress: () {},
+    btnOkOnPress:onOkPressed,
   ).show();
 }

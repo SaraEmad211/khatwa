@@ -3,34 +3,31 @@
 // ignore_for_file: file_names, avoid_print, use_build_context_synchronously, curly_braces_in_flow_control_structures
 
 import 'package:awesome_dialog/awesome_dialog.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:session3/models/DialogResult.dart';
 import 'package:session3/package/showCustomDialog.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:session3/repository/firebase/repo_firebaseAuth.dart';
+import 'package:session3/view%20models/Login_view_model.dart';
 
-class Login extends StatefulWidget {
-  const Login({super.key});
+class LoginView extends StatefulWidget {
+  const LoginView({super.key});
 
   @override
-  State<Login> createState() => _LoginState();
+  State<LoginView> createState() => _LoginViewState();
 }
 
-class _LoginState extends State<Login> {
-
-
-
+class _LoginViewState extends State<LoginView> {
 
     final TextEditingController email=TextEditingController();
   final TextEditingController password=TextEditingController();
-
-
-
 
   @override
   Widget build(BuildContext context) {
     double screenWidth = MediaQuery.of(context).size.width;
     double screenHeight = MediaQuery.of(context).size.height;
 
+     var loginViewModel=LoginViewModel(Authfirebase_repo());
     return Scaffold(
       body: Padding(
         padding: const EdgeInsets.all(20.0),
@@ -39,16 +36,15 @@ class _LoginState extends State<Login> {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // SizedBox(height: screenHeight * 0.05),
                     Center(
                    child: Text(
-                    "Khatwa | خطوة",
+                    loginViewModel.appName,
                     style: TextStyle(fontSize: 40.sp, fontWeight: FontWeight.bold, color:Colors.deepPurple
 ),
                   ),
                 ),
                 Center(
-                  child: Logo(screenWidth),
+                  child: Logo(screenWidth,loginViewModel),
                 ),
                                  SizedBox(height: screenHeight * 0.05),
 
@@ -76,7 +72,7 @@ class _LoginState extends State<Login> {
                 Forget_Password_button(email: email),
                 SizedBox(height: screenHeight * 0.03),
 
-                Login(context, screenWidth, screenHeight),
+                login(context, screenWidth, screenHeight,loginViewModel),
                
                  Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -100,52 +96,33 @@ class _LoginState extends State<Login> {
     );
   }
 
-  MaterialButton Login(BuildContext context, double screenWidth, double screenHeight) {
+  MaterialButton login (BuildContext context, double screenWidth, double screenHeight,LoginViewModel loginViewModel) {
     return MaterialButton(
                 onPressed: () async{
-                  try {
-                    if (email.text.isEmpty || password.text.isEmpty) {
- showCustomDialog(
-  context: context,
-  title: "Missing Data",
-  desc: "Please fill in both email and password.",
-  type: DialogType.warning,
-);
-
-
-
-  return;
+DialogResult result= await loginViewModel.login(email.text,password.text);
+ DialogType type= DialogType.warning ;
+  switch (result.status) {
+    case Status.success:
+      type = DialogType.success;
+      break;
+    case Status.empty:
+      type = DialogType.warning;
+      break;
+    case Status.error:
+      type = DialogType.error;
+      break;
+  }
+if(type == DialogType.success){
+Navigator.of(context).pushReplacementNamed("MainNavigationScreen");
 }
-final credential = await FirebaseAuth.instance.signInWithEmailAndPassword(
-  email: email.text,
-  password: password.text
-  
-);
-
-
-  if(credential.user!.emailVerified) Navigator.of(context).pushReplacementNamed("MainNavigationScreen");
-
-else{ showCustomDialog(
-  context: context,
-  title: "Email Not Verified",
-  desc: "Please verify your email before logging in.",
-  type: DialogType.warning,
-);
-}
-} 
-on FirebaseAuthException  {
-
-
-  
-
+else{
    showCustomDialog(
   context: context,
-  title: "Login Error",
-  desc: "An unknown user.",
-  type: DialogType.error,
-);
-
+  title: result.title,
+  desc: result.message,
+  type: type,
   
+);
 }
 
 
@@ -193,7 +170,7 @@ on FirebaseAuthException  {
   }
 
 
-Container Logo(double screenWidth) {
+Container Logo(double screenWidth, LoginViewModel loginViewModel) {
   return Container(
     width: screenWidth * 0.5,
     height: screenWidth * 0.5,
@@ -202,7 +179,7 @@ Container Logo(double screenWidth) {
       borderRadius: BorderRadius.circular(100),
     ),
     child: Image.asset(
-      "assets/logo_khatwa.png",
+    loginViewModel.appLogoPath,
       fit: BoxFit.cover, 
     ),
   );
@@ -210,50 +187,43 @@ Container Logo(double screenWidth) {
 }
 
 class Forget_Password_button extends StatelessWidget {
-  const Forget_Password_button({
+   Forget_Password_button({
     super.key,
-    required this.email,
+    required this.email
   });
 
   final TextEditingController email;
 
   @override
   Widget build(BuildContext context) {
+     LoginViewModel loginViewModel=LoginViewModel(Authfirebase_repo());
     return InkWell(
       child: Container(
         alignment: Alignment.topRight,
         child: Text("Forget Password?"),
       ),
       onTap: () async{
-    if(email.text==""){
+        DialogResult result =await loginViewModel.forgetPass(email.text);
+print("result:${result.status}");
+final typeMap = {
+  Status.success: DialogType.success,
+  Status.error: DialogType.error,
+  Status.empty: DialogType.warning,
+};
+
+DialogType type = typeMap[result.status] ?? DialogType.warning;
+
+
      showCustomDialog(
   context: context,
-  title: "Empty Email",
-  desc: "Please enter a correct email.",
-  type: DialogType.error,
+  title: result.title,
+  desc: result.message,
+  type: type
 );
 
-                return;
-    }
     
-        try {await FirebaseAuth.instance.sendPasswordResetEmail(email: email.text);
-         showCustomDialog(
-  context: context,
-  title: "Confirmation",
-  desc: "A confirmation message has been sent. Please check your email.",
-  type: DialogType.success,
-);
 
-                return;}
-    catch(e){
-    showCustomDialog(
-  context: context,
-  title: "Invalid Email",
-  desc: "This email is invalid. Please enter a correct email.",
-  type: DialogType.error,
-);
 
-    }
     }
       
     );
